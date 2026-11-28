@@ -42,6 +42,30 @@ QQ 客户端（Electron）自带一份 `sharp` 用的 `libvips-cpp.so.42`。这�
 
 ---
 
+## 预编译产物（最省事）
+
+不想自己编译的话，直接用 release 里的二进制：
+
+**[libvips-8.12.1-noavx-x86_64.tar.gz](https://github.com/q1w2e3r4t5y6658/napcat-legacy-container/releases/download/v1.0.0/libvips-8.12.1-noavx-x86_64.tar.gz)**
+
+```bash
+tar xzf libvips-8.12.1-noavx-x86_64.tar.gz
+
+# 在容器内执行
+cp -a lib/* /opt/vips-own/lib/
+echo /opt/vips-own/lib > /etc/ld.so.conf.d/00-vips-own.conf && ldconfig
+ln -sf /opt/vips-own/lib/libvips-cpp.so.42 \
+       /opt/QQ/resources/app/sharp-lib/libvips-cpp.so.42
+
+# 验证，必须输出 0
+objdump -d --no-show-raw-insn /opt/vips-own/lib/libvips-cpp.so.42 | grep -c '%ymm'
+```
+
+- 基于 Ubuntu 22.04（glibc 2.35）构建，目标机需有 glib v2 / expat 等运行库
+- 仅改编译选项，未改源码；源码为上游 v8.12.1（LGPL-2.1-or-later）
+
+---
+
 ## 快速开始
 
 ### 方案 A：从已有的 NapCat 镜像派生（最简单）
