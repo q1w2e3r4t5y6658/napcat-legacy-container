@@ -42,24 +42,27 @@ QQ 客户端（Electron）自带一份 `sharp` 用的 `libvips-cpp.so.42`。这�
 
 ---
 
-## 预编译产物（最省事）
+## 预编译产物
 
-不想自己编译的话，直接用 release 里的二进制：
+**只想下一个文件的话**，直接拿这个，覆盖进容器即可：
 
-**[libvips-8.12.1-noavx-x86_64.tar.gz](https://github.com/q1w2e3r4t5y6658/napcat-legacy-container/releases/download/v1.0.0/libvips-8.12.1-noavx-x86_64.tar.gz)**
+👉 [`libvips-cpp.so.42`](https://github.com/q1w2e3r4t5y6658/napcat-legacy-container/releases/download/v1.0.0/libvips-cpp.so.42)（348 KB）
 
 ```bash
-tar xzf libvips-8.12.1-noavx-x86_64.tar.gz
-
-# 在容器内执行
-cp -a lib/* /opt/vips-own/lib/
-echo /opt/vips-own/lib > /etc/ld.so.conf.d/00-vips-own.conf && ldconfig
-ln -sf /opt/vips-own/lib/libvips-cpp.so.42 \
-       /opt/QQ/resources/app/sharp-lib/libvips-cpp.so.42
-
-# 验证，必须输出 0
-objdump -d --no-show-raw-insn /opt/vips-own/lib/libvips-cpp.so.42 | grep -c '%ymm'
+docker cp libvips-cpp.so.42 <容器名>:/opt/QQ/resources/app/sharp-lib/libvips-cpp.so.42
+docker restart <容器名>
 ```
+
+若启动时报缺 `libvips.so.42`（极简镜像才会），再补一个
+[`libvips.so.42`](https://github.com/q1w2e3r4t5y6658/napcat-legacy-container/releases/download/v1.0.0/libvips.so.42)：
+
+```bash
+docker cp libvips.so.42 <容器名>:/usr/lib/x86_64-linux-gnu/
+```
+
+完整的包（含软链接、校验和、说明）也放在 releases 里：
+
+[libvips-8.12.1-noavx-x86_64.tar.gz](https://github.com/q1w2e3r4t5y6658/napcat-legacy-container/releases/download/v1.0.0/libvips-8.12.1-noavx-x86_64.tar.gz)
 
 - 基于 Ubuntu 22.04（glibc 2.35）构建，目标机需有 glib v2 / expat 等运行库
 - 仅改编译选项，未改源码；源码为上游 v8.12.1（LGPL-2.1-or-later）
