@@ -69,6 +69,28 @@ docker cp libvips.so.42 <容器名>:/usr/lib/x86_64-linux-gnu/
 
 ---
 
+### 校验和
+
+| 文件 | SHA256 | MD5 |
+|---|---|---|
+| `libvips-cpp.so.42` | `0bb711ccb84c705b294d55c82297811b6a80bd9154d42f3a1cbdeac1f438c262` | `d2c9a5185aa7eb651c3cd016f0a749dd` |
+| `libvips.so.42` | `f4c6298a3df6558cc59e77a365016826390aaaad55457e1ef5fdca8bf3e925b9` | `e42ea09f196101bb0df5e7737a5f9c8e` |
+| `libvips-8.12.1-noavx-x86_64.tar.gz` | `b79b8d70dadedeb3c1de8e82d614ebeadc164264df21034ab942b63546448355` | `1796a6b656ba89030297fcc74ac7064a` |
+
+```bash
+sha256sum -c <<'EOF'
+0bb711ccb84c705b294d55c82297811b6a80bd9154d42f3a1cbdeac1f438c262  libvips-cpp.so.42
+f4c6298a3df6558cc59e77a365016826390aaaad55457e1ef5fdca8bf3e925b9  libvips.so.42
+EOF
+```
+
+### 相关仓库
+
+- [`qq-legacy-x86`](https://github.com/q1w2e3r4t5y6658/qq-legacy-x86) —— 只针对 QQ 客户端本身的修复，
+  包含打好补丁的 deb、单文件替换脚本与 AVX 实测数据。不涉及 NapCat。
+
+---
+
 ## 完整自建（全量复现，不依赖任何现成镜像）
 
 `docker/Dockerfile.full` 从 `ubuntu:22.04` 开始，把 QQ 客户端、Xvfb、libvips 修复、
