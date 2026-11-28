@@ -66,6 +66,33 @@ objdump -d --no-show-raw-insn /opt/vips-own/lib/libvips-cpp.so.42 | grep -c '%ym
 
 ---
 
+## 完整自建（全量复现，不依赖任何现成镜像）
+
+`docker/Dockerfile.full` 从 `ubuntu:22.04` 开始，把 QQ 客户端、Xvfb、libvips 修复、
+NapCat 产物全部装好，**仓库本身不分发任何腾讯二进制**——QQ 在构建时从官方渠道下载。
+
+```bash
+# 1) 取官方 deb 直链（或自己从 https://im.qq.com/qqlinux 复制）
+QQ_DEB_URL=$(scripts/fetch-qq.sh amd64)
+
+# 2) 先构建 NapCat 产物
+scripts/build-napcat.sh v4.18.42        # 产出 work/dist
+cp -a work/dist dist-napcat
+
+# 3) 构建镜像
+docker build -f docker/Dockerfile.full \
+  --build-arg QQ_DEB_URL="$QQ_DEB_URL" \
+  -t napcat-legacy:1 .
+```
+
+这样做的好处：**版本可追溯、不夹带二进制、不怕上游删库**。缺点是要自己跑一次构建。
+
+> 为什么不在 release 里直接放完整镜像 tar？
+> 那里面是腾讯的 QQ 客户端二进制，属于再分发，和“任何人都能下载解包”是两回事——
+> 构建时下载则完全没有这个问题，效果一样。
+
+---
+
 ## 快速开始
 
 ### 方案 A：从已有的 NapCat 镜像派生（最简单）

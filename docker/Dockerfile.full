@@ -1,0 +1,48 @@
+# 完整自建：从 Ubuntu 基础镜像开始，不依赖任何现成的 NapCat 镜像。
+# 所有腾讯二进制都在构建时从官方渠道下载，仓库本身不分发它们。
+#
+# 用法：
+#   QQ_DEB_URL=<官方 deb 直链> docker build -f Dockerfile.full -t napcat-legacy:1 .
+# 或者用 scripts/fetch-qq.sh 自动解析下载地址。
+ARG UBUNTU_TAG=22.04
+FROM ubuntu:${UBUNTU_TAG}
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Shanghai
+
+# 1) 基础依赖 + Xvfb（无头跑 QQ 图形界面）
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      ca-certificates curl xz-utils xdg-utils dbus-x11 \
+      xvfb libgl1 libglib2.0-0 libnss3 libasound2 libgbm1 libxkbcommon0 \
+      libvips42 fonts-noto-cjk; \
+    rm -rf /var/lib/apt/lists/*
+
+# 2) QQ 客户端（官方 deb，构建时下载）
+ARG QQ_DEB_URL=""
+RUN set -eux; \
+    [ -n "${QQ_DEB_URL}" ] || { echo "必须提供 QQ_DEB_URL（官方 linux qq deb 直链）"; exit 1; }; \
+    curl -fL --retry 3 -o /tmp/qq.deb "${QQ_DEB_URL}"; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends /tmp/qq.deb; \
+    rm -f /tmp/qq.deb; \
+    rm -rf /var/lib/apt/lists/*; \
+    ls -d /opt/QQ
+
+# 3) 老 CPU 修复：把自带的 AVX 版 libvips 换掉
+RUN set -eux; \
+    SRC=/opt/QQ/resources/app/sharp-lib/libvips-cpp.so.42; \
+    if [ -f "$SRC" ] && [ ! -L "$SRC" ]; then mv "$SRC" "$SRC.orig"; fi; \
+    ln -sf /usr/lib/x86_64-linux-gnu/libvips-cpp.so.42 "$SRC"; \
+    ls -l "$SRC"
+
+# 4) NapCat 产物（用 scripts/build-napcat.sh 预先构建到 ./dist-napcat）
+COPY dist-napcat/ /app/napcat/
+
+# 5) 启动脚本
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 6099 3000 3001
+ENTRYPOINT ["/entrypoint.sh"]
