@@ -1,13 +1,9 @@
-# 固定设备身份的 NapCat 运行示例。
-# 四个身份要素（MAC / IP / hostname / machine-id）必须固定，否则每次重建
-# 容器都会被 QQ 视为新设备，导致会话失效、要求重新扫码。
+# NapCat 基础运行示例
 services:
   napcat:
     image: napcat-legacy:1
     container_name: napcat
-    hostname: DESKTOP-LEGACY01          # 固定 hostname
     restart: unless-stopped
-    mac_address: "02:42:ac:64:00:03"    # 固定 MAC
     environment:
       - NAPCAT_GID=0
       - NAPCAT_UID=0
@@ -19,14 +15,3 @@ services:
     volumes:
       - ./data/config:/app/napcat/config
       - ./data/qqdata:/app/.config/QQ
-      - ./data/machine-id:/etc/machine-id:ro   # 固定 machine-id
-    networks:
-      botnet:
-        ipv4_address: 192.168.100.3   # 固定 IP
-
-networks:
-  botnet:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 192.168.100.0/24

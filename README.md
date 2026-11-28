@@ -9,7 +9,7 @@
 traps: qq[1234] trap invalid opcode ip:7f... sp:... error:0 in libvips-cpp.so.42
 ```
 
-本仓库给出根因分析、可复现的修复脚本，以及固定设备身份的运行方式。
+本仓库给出根因分析与可复现的修复脚本。
 
 ---
 
@@ -123,26 +123,6 @@ docker compose up -d
 
 ---
 
-## 设备身份：不想每次都重新验证，就别让它变
-
-QQ 把设备标识算进登录态。容器每次重建都会换 MAC，等于“换了台新电脑”，于是会话直接被踢、又要重新扫码。
-
-要固定，四个东西都要固定：
-
-| 要素 | 怎么固定 |
-|---|---|
-| MAC | `--mac-address` |
-| 容器 IP | `--network <net> --ip <addr>` |
-| hostname | `--hostname` |
-| machine-id | 把宿主机文件只读挂到 `/etc/machine-id` |
-| 登录态 | 把 `/app/.config/QQ` bind mount 出来 |
-
-`compose/docker-compose.yml` 里都写好了。
-
-> ⚠️ 改 MAC / machine-id 会导致 QQ 视为新设备，需要重新验证一次。固定之后不要再动。
-
----
-
 ## 常见坑
 
 | 现象 | 原因 | 处理 |
@@ -151,7 +131,7 @@ QQ 把设备标识算进登录态。容器每次重建都会换 MAC，等于“�
 | `apt` 装任何包都失败：`linuxqq : Depends: xdg-utils` | 官方镜像里 linuxqq 依赖没满足 | 先单独 `apt-get install xdg-utils` |
 | 构建镜像 401 / buildkit 报错 | 部分 NAS 镜像源不支持 buildkit HEAD | `DOCKER_BUILDKIT=0 docker build ...` |
 | 拉 dump: `registry-1.docker.io` 超时 | 网络 | 用镜像前缀，例如 `docker.m.daocloud.io/` |
-| 重启后必须重新扫码 | 本地快速登录态失效 | 固定设备身份后可显著改善；仍无法 100% 保证 |
+| 重启后可能要求重新扫码 | QQ 本地快速登录态失效 | 属客户端行为，通常无法完全避免 |
 | 插件市场进不去 | 索引仓库已删除 + raw.githubusercontent 不通 | 见 `scripts/patch-plugin-index.sh` |
 
 更多见 [`docs/pitfalls.md`](docs/pitfalls.md)。
@@ -178,7 +158,7 @@ scripts/build-napcat.sh v4.18.42
 ```
 docker/     Dockerfile 与构建脚本
 scripts/    libvips 编译、NapCat 源码构建、AVX 扫描、插件索引补丁
-compose/    固定设备身份的 compose 示例
+compose/    基础运行 compose 示例
 docs/       踩坑记录与 AVX 实测数据
 ```
 
